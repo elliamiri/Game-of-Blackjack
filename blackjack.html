@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Blackjack</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #1a5c2a;
+      font-family: 'Georgia', serif;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 20px;
+    }
+
+    h1 {
+      font-size: 2.2rem;
+      letter-spacing: 3px;
+      text-shadow: 2px 2px 6px rgba(0,0,0,0.5);
+      margin-bottom: 10px;
+    }
+
+    #balance-bar {
+      display: flex;
+      gap: 30px;
+      align-items: center;
+      margin-bottom: 16px;
+      font-size: 1.1rem;
+    }
+
+    #balance-bar span { font-weight: bold; color: #ffd700; }
+
+    /* Bet area */
+    #bet-area {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .chip {
+      width: 56px; height: 56px;
+      border-radius: 50%;
+      border: 4px dashed rgba(255,255,255,0.6);
+      font-weight: bold;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .chip:hover { transform: scale(1.12); }
+    .chip:active { transform: scale(0.95); }
+    .chip.c5   { background: #e74c3c; }
+    .chip.c10  { background: #2980b9; }
+    .chip.c25  { background: #27ae60; }
+    .chip.c50  { background: #8e44ad; }
+    .chip.c100 { background: #e67e22; }
+
+    #clear-bet {
+      background: transparent;
+      border: 2px solid #fff;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    #clear-bet:hover { background: rgba(255,255,255,0.15); }
+
+    /* Table */
+    #table {
+      background: #145220;
+      border: 4px solid #8b6914;
+      border-radius: 20px;
+      padding: 24px 30px;
+      width: 100%;
+      max-width: 680px;
+      min-height: 340px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    .zone-label {
+      font-size: 0.8rem;
+      letter-spacing: 2px;
+      opacity: 0.7;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .hand-area {
+      min-height: 110px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: flex-start;
+      margin-bottom: 6px;
+    }
+
+    .score-label {
+      font-size: 0.85rem;
+      opacity: 0.85;
+      margin-bottom: 20px;
+    }
+
+    /* Cards */
+    .card {
+      width: 68px; height: 100px;
+      background: #fff;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5px 7px;
+      box-shadow: 2px 3px 8px rgba(0,0,0,0.35);
+      animation: dealIn 0.25s ease-out;
+      font-size: 1rem;
+      font-weight: bold;
+    }
+
+    @keyframes dealIn {
+      from { transform: translateY(-20px) scale(0.85); opacity: 0; }
+      to   { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .card .top { color: inherit; }
+    .card .suit-center {
+      font-size: 1.6rem;
+      text-align: center;
+      line-height: 1;
+    }
+    .card .bottom { color: inherit; transform: rotate(180deg); align-self: flex-end; }
+    .card.red { color: #c0392b; }
+    .card.black { color: #2c3e50; }
+
+    .card.face-down {
+      background: repeating-linear-gradient(
+        45deg, #1a4a8a, #1a4a8a 5px, #1e5299 5px, #1e5299 10px
+      );
+      border-color: #0d2d5e;
+    }
+
+    /* Divider */
+    .divider {
+      border: none;
+      border-top: 1px solid rgba(255,255,255,0.15);
+      margin: 6px 0 16px;
+    }
+
+    /* Message */
+    #message {
+      text-align: center;
+      font-size: 1.4rem;
+      font-weight: bold;
+      min-height: 36px;
+      color: #ffd700;
+      text-shadow: 1px 1px 4px rgba(0,0,0,0.5);
+      margin-bottom: 16px;
+    }
+
+    /* Action buttons */
+    #actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    button.action {
+      padding: 12px 28px;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.1s, filter 0.1s;
+      letter-spacing: 1px;
+    }
+    button.action:hover { filter: brightness(1.15); transform: translateY(-2px); }
+    button.action:active { transform: translateY(0); }
+    button.action:disabled { opacity: 0.35; cursor: not-allowed; transform: none; filter: none; }
+
+    #btn-deal  { background: #ffd700; color: #1a1a1a; }
+    #btn-hit   { background: #27ae60; color: #fff; }
+    #btn-stand { background: #e74c3c; color: #fff; }
+    #btn-double { background: #8e44ad; color: #fff; }
+
+    #current-bet-display {
+      text-align: center;
+      font-size: 1rem;
+      margin-bottom: 10px;
+      color: #ffd700;
+    }
+  </style>
+</head>
+<body>
+
+<h1>♠ BLACKJACK ♥</h1>
+
+<div id="balance-bar">
+  Balance: <span id="balance-val">$100</span>
+  &nbsp;|&nbsp;
+  Wins: <span id="wins-val">0</span>
+  &nbsp;
+  Losses: <span id="losses-val">0</span>
+</div>
+
+<div id="bet-area">
+  <button class="chip c5"   onclick="addBet(5)">$5</button>
+  <button class="chip c10"  onclick="addBet(10)">$10</button>
+  <button class="chip c25"  onclick="addBet(25)">$25</button>
+  <button class="chip c50"  onclick="addBet(50)">$50</button>
+  <button class="chip c100" onclick="addBet(100)">$100</button>
+  <button id="clear-bet" onclick="clearBet()">Clear</button>
+</div>
+
+<div id="current-bet-display">Bet: $<span id="bet-val">0</span></div>
+
+<div id="table">
+  <div class="zone-label">Dealer</div>
+  <div class="hand-area" id="dealer-hand"></div>
+  <div class="score-label" id="dealer-score"></div>
+  <hr class="divider"/>
+  <div class="zone-label">You</div>
+  <div class="hand-area" id="player-hand"></div>
+  <div class="score-label" id="player-score"></div>
+</div>
+
+<div id="message">Place a bet and deal!</div>
+
+<div id="actions">
+  <button class="action" id="btn-deal"   onclick="deal()">Deal</button>
+  <button class="action" id="btn-hit"    onclick="hit()"   disabled>Hit</button>
+  <button class="action" id="btn-stand"  onclick="stand()" disabled>Stand</button>
+  <button class="action" id="btn-double" onclick="doubleDown()" disabled>Double</button>
+</div>
+
+<script>
+  const SUITS = { Hearts:'♥', Diamonds:'♦', Clubs:'♣', Spades:'♠' };
+  const RED_SUITS = new Set(['Hearts','Diamonds']);
+  const RANKS = ['2','3','4','5','6','7','8','9','10','J','Q','K','A'];
+  const VALUES = { '2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':10,'Q':10,'K':10,'A':11 };
+
+  let deck = [], playerHand = [], dealerHand = [];
+  let balance = 100, bet = 0, wins = 0, losses = 0;
+  let gameActive = false;
+
+  function buildDeck() {
+    const d = [];
+    for (const suit of Object.keys(SUITS))
+      for (const rank of RANKS)
+        d.push({ rank, suit });
+    return d.sort(() => Math.random() - 0.5);
+  }
+
+  function handValue(hand) {
+    let v = hand.reduce((s, c) => s + VALUES[c.rank], 0);
+    let aces = hand.filter(c => c.rank === 'A').length;
+    while (v > 21 && aces--) v -= 10;
+    return v;
+  }
+
+  function cardEl(card, faceDown = false) {
+    const el = document.createElement('div');
+    if (faceDown) { el.className = 'card face-down'; return el; }
+    const isRed = RED_SUITS.has(card.suit);
+    el.className = 'card ' + (isRed ? 'red' : 'black');
+    const sym = SUITS[card.suit];
+    el.innerHTML = `<div class="top">${card.rank}${sym}</div>
+                    <div class="suit-center">${sym}</div>
+                    <div class="bottom">${card.rank}${sym}</div>`;
+    return el;
+  }
+
+  function renderHand(handId, hand, hideSecond = false) {
+    const el = document.getElementById(handId);
+    el.innerHTML = '';
+    hand.forEach((c, i) => el.appendChild(cardEl(c, hideSecond && i === 1)));
+  }
+
+  function updateScores(hideDealer = false) {
+    document.getElementById('player-score').textContent =
+      'Total: ' + handValue(playerHand);
+    document.getElementById('dealer-score').textContent =
+      hideDealer ? '' : 'Total: ' + handValue(dealerHand);
+  }
+
+  function setButtons(inGame) {
+    document.getElementById('btn-deal').disabled = inGame;
+    document.getElementById('btn-hit').disabled = !inGame;
+    document.getElementById('btn-stand').disabled = !inGame;
+    document.getElementById('btn-double').disabled = !inGame || balance < bet || playerHand.length !== 2;
+    document.querySelectorAll('.chip').forEach(c => c.disabled = inGame);
+    document.getElementById('clear-bet').disabled = inGame;
+  }
+
+  function updateBalanceDisplay() {
+    document.getElementById('balance-val').textContent = '$' + balance;
+    document.getElementById('wins-val').textContent = wins;
+    document.getElementById('losses-val').textContent = losses;
+  }
+
+  function addBet(amount) {
+    if (gameActive) return;
+    if (bet + amount > balance) { setMessage('Not enough balance!'); return; }
+    bet += amount;
+    document.getElementById('bet-val').textContent = bet;
+    setMessage('Place a bet and deal!');
+  }
+
+  function clearBet() {
+    if (gameActive) return;
+    bet = 0;
+    document.getElementById('bet-val').textContent = 0;
+  }
+
+  function setMessage(msg) {
+    document.getElementById('message').textContent = msg;
+  }
+
+  function deal() {
+    if (bet === 0) { setMessage('Place a bet first!'); return; }
+    deck = buildDeck();
+    playerHand = [deck.pop(), deck.pop()];
+    dealerHand = [deck.pop(), deck.pop()];
+    gameActive = true;
+    setButtons(true);
+
+    renderHand('player-hand', playerHand);
+    renderHand('dealer-hand', dealerHand, true);
+    updateScores(true);
+    setMessage('');
+
+    // Blackjack check
+    if (handValue(playerHand) === 21) {
+      revealDealer();
+      if (handValue(dealerHand) === 21) {
+        endRound('push');
+      } else {
+        endRound('blackjack');
+      }
+    }
+  }
+
+  function hit() {
+    playerHand.push(deck.pop());
+    renderHand('player-hand', playerHand);
+    updateScores(true);
+    document.getElementById('btn-double').disabled = true;
+    if (handValue(playerHand) > 21) {
+      revealDealer();
+      endRound('bust');
+    } else if (handValue(playerHand) === 21) {
+      stand();
+    }
+  }
+
+  function stand() {
+    revealDealer();
+    while (handValue(dealerHand) < 17) {
+      dealerHand.push(deck.pop());
+      renderHand('dealer-hand', dealerHand);
+    }
+    updateScores(false);
+
+    const p = handValue(playerHand), d = handValue(dealerHand);
+    if (d > 21 || p > d) endRound('win');
+    else if (d > p) endRound('lose');
+    else endRound('push');
+  }
+
+  function doubleDown() {
+    bet *= 2;
+    document.getElementById('bet-val').textContent = bet;
+    balance -= bet / 2; // already paid half, pay the other half
+    updateBalanceDisplay();
+    playerHand.push(deck.pop());
+    renderHand('player-hand', playerHand);
+    updateScores(true);
+    if (handValue(playerHand) > 21) {
+      revealDealer();
+      endRound('bust');
+    } else {
+      stand();
+    }
+  }
+
+  function revealDealer() {
+    renderHand('dealer-hand', dealerHand, false);
+    updateScores(false);
+  }
+
+  function endRound(result) {
+    gameActive = false;
+    setButtons(false);
+
+    if (result === 'blackjack') {
+      const payout = Math.floor(bet * 1.5);
+      balance += payout;
+      wins++;
+      setMessage(`Blackjack! You win $${payout}! 🎉`);
+    } else if (result === 'win') {
+      balance += bet;
+      wins++;
+      setMessage(`You win $${bet}!`);
+    } else if (result === 'bust') {
+      balance -= bet;
+      losses++;
+      setMessage(`Bust! You lose $${bet}.`);
+    } else if (result === 'lose') {
+      balance -= bet;
+      losses++;
+      setMessage(`Dealer wins. You lose $${bet}.`);
+    } else {
+      setMessage("Push — bet returned.");
+    }
+
+    bet = 0;
+    document.getElementById('bet-val').textContent = 0;
+    updateBalanceDisplay();
+
+    if (balance <= 0) {
+      setTimeout(() => {
+        setMessage("Out of money! Reloading...");
+        setTimeout(() => { balance = 100; updateBalanceDisplay(); setMessage('Place a bet and deal!'); }, 2000);
+      }, 1000);
+    }
+  }
+
+  updateBalanceDisplay();
+</script>
+</body>
+</html>
